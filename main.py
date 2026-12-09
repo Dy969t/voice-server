@@ -1,14 +1,22 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from pydantic import BaseModel
 import edge_tts
 
 app = FastAPI()
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 VOICES = {
     "piseth": "km-KH-PisethNeural",
     "sreymom": "km-KH-SreymomNeural",
-    # អាចហៅជាភាសាខ្មែរ ឬឈ្មោះពេញក៏បាន
     "ពិសិដ្ឋ": "km-KH-PisethNeural",
     "ស្រីមុំ": "km-KH-SreymomNeural",
     "km-KH-PisethNeural": "km-KH-PisethNeural",
@@ -17,16 +25,28 @@ VOICES = {
 
 class TTSRequest(BaseModel):
     text: str
-    voice: str = "piseth"  # Default: ពិសិដ្ឋ (ប្រុស)
+    voice: str = "piseth"
 
 @app.get("/")
+@app.get("/health")
+@app.get("/status")
 def home():
     return {
-        "status": "Voice server is running",
+        "status": "ok",
+        "server_status": "Voice server is running",
         "available_voices": {
             "male (ប្រុស)": ["piseth", "ពិសិដ្ឋ", "km-KH-PisethNeural"],
             "female (ស្រី)": ["sreymom", "ស្រីមុំ", "km-KH-SreymomNeural"],
         },
+    }
+
+@app.get("/voices")
+def get_voices():
+    return {
+        "voices": [
+            {"id": "piseth", "name": "ពិសិដ្ឋ (ប្រុស)", "voice": "km-KH-PisethNeural"},
+            {"id": "sreymom", "name": "ស្រីមុំ (ស្រី)", "voice": "km-KH-SreymomNeural"},
+        ]
     }
 
 @app.post("/tts")
