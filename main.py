@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from pydantic import BaseModel
@@ -27,12 +27,14 @@ class TTSRequest(BaseModel):
     text: str
     voice: str = "piseth"
 
-@app.get("/")
-@app.get("/health")
-@app.get("/status")
+@app.api_route("/", methods=["GET", "HEAD"])
+@app.api_route("/health", methods=["GET", "HEAD"])
+@app.api_route("/status", methods=["GET", "HEAD"])
+@app.api_route("/ping", methods=["GET", "HEAD"])
 def home():
     return {
         "status": "ok",
+        "online": True,
         "server_status": "Voice server is running",
         "available_voices": {
             "male (ប្រុស)": ["piseth", "ពិសិដ្ឋ", "km-KH-PisethNeural"],
@@ -72,4 +74,12 @@ async def generate_speech(req: TTSRequest):
         return Response(content=audio_bytes, media_type="audio/mpeg")
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-        
+
+@app.api_route("/{full_path:path}", methods=["GET", "HEAD"])
+async def fallback_check(full_path: str, request: Request):
+    return {
+        "status": "ok",
+        "online": True,
+        "path": f"/{full_path}",
+    }
+    
