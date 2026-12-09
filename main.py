@@ -14,14 +14,36 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-VOICES = {
-    "piseth": "km-KH-PisethNeural",
-    "sreymom": "km-KH-SreymomNeural",
-    "ពិសិដ្ឋ": "km-KH-PisethNeural",
-    "ស្រីមុំ": "km-KH-SreymomNeural",
-    "km-KH-PisethNeural": "km-KH-PisethNeural",
-    "km-KH-SreymomNeural": "km-KH-SreymomNeural",
-}
+def resolve_voice(raw_voice: str | None) -> str:
+    if not raw_voice:
+        return "km-KH-PisethNeural"
+
+    v = raw_voice.strip().lower()
+
+    # Check female indicators first
+    if (
+        "sreymom" in v
+        or "ស្រីមុំ" in raw_voice
+        or "female" in v
+        or "ស្រី" in raw_voice
+        or "woman" in v
+        or "girl" in v
+    ):
+        return "km-KH-SreymomNeural"
+
+    # Check male indicators
+    if (
+        "piseth" in v
+        or "ពិសិដ្ឋ" in raw_voice
+        or "male" in v
+        or "ប្រុស" in raw_voice
+        or "man" in v
+        or "boy" in v
+    ):
+        return "km-KH-PisethNeural"
+
+    # Default fallback so lines don't fail with 400
+    return "km-KH-PisethNeural"
 
 class TTSRequest(BaseModel):
     text: str
@@ -56,14 +78,7 @@ async def generate_speech(req: TTSRequest):
     if not req.text.strip():
         raise HTTPException(status_code=400, detail="Text is required")
 
-    voice_key = req.voice.strip().lower() if req.voice.strip().isascii() else req.voice.strip()
-    selected_voice = VOICES.get(voice_key)
-
-    if not selected_voice:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid voice. Use 'piseth' (ពិសិដ្ឋ) or 'sreymom' (ស្រីមុំ).",
-        )
+    selected_voice = resolve_voice(req.voice)
 
     try:
         communicate = edge_tts.Communicate(req.text, selected_voice)
